@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LINGO by Liquid Kourage</title>
+  <style>
+    :root {
+      --bg: #05070a;
+      --panel: #0d6efd;
+      --panel-dark: #0849a6;
+      --panel-light: #3a8cff;
+      --text: #ffffff;
+      --muted: #d9e7ff;
+      --border: rgba(255,255,255,0.18);
+      --shadow: rgba(0,0,0,0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at top, rgba(58,140,255,0.14), transparent 35%),
+        url("https://www.transparenttextures.com/patterns/carbon.png");
+    }
+
+    .shell {
+      width: min(92vw, 860px);
+      position: relative;
+    }
+
+    .shell::before {
+      content: "";
+      position: absolute;
+      inset: -12px;
+      border-radius: 42px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03));
+      box-shadow: 0 0 28px rgba(0,0,0,0.5);
+      z-index: 0;
+    }
+
+    form {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      border-radius: 32px;
+      padding: 26px 22px 22px;
+      background: linear-gradient(180deg, var(--panel-light), var(--panel));
+      border: 1px solid var(--border);
+      box-shadow:
+        0 18px 40px var(--shadow),
+        inset 0 1px 0 rgba(255,255,255,0.18);
+      overflow: hidden;
+    }
+
+    form::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.10), transparent 30%);
+    }
+
+    h1, h2, p {
+      margin: 0;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    h2 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      line-height: 1;
+      margin-bottom: 8px;
+      text-shadow:
+        3px 3px 0 #000,
+        -3px -3px 0 #000,
+        3px -3px 0 #000,
+        -3px 3px 0 #000,
+        0 3px 0 #000,
+        3px 0 0 #000,
+        0 -3px 0 #000,
+        -3px 0 0 #000;
+      letter-spacing: 0.02em;
+    }
+
+    .status-line {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      margin-bottom: 10px;
+      color: var(--muted);
+      text-shadow: 1px 1px 0 #000;
+      min-height: 1.4em;
+    }
+
+    .prompt {
+      font-size: clamp(1.1rem, 2.3vw, 1.5rem);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      text-shadow: 1px 1px 0 #000;
+      margin-bottom: 20px;
+    }
+
+    .response-container {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 8px auto 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .letter-input {
+      width: clamp(54px, 11vw, 86px);
+      height: clamp(54px, 11vw, 86px);
+      border-radius: 14px;
+      border: 2px solid rgba(0,0,0,0.55);
+      background: rgba(9, 55, 129, 0.65);
+      color: var(--text);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      text-align: center;
+      outline: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.16),
+        0 4px 12px rgba(0,0,0,0.22);
+    }
+
+    .letter-input:focus {
+      border-color: rgba(255,255,255,0.85);
+      box-shadow:
+        0 0 0 3px rgba(255,255,255,0.2),
+        inset 0 1px 0 rgba(255,255,255,0.16),
+        0 4px 12px rgba(0,0,0,0.22);
+    }
+
+    .message {
+      min-height: 1.2em;
+      text-align: center;
+      font-weight: 700;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .message.success { color: #d8ffea; }
+    .message.error { color: #ffe0e0; }
+
+    .button-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(180deg, #0850bb, var(--panel-dark));
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.16);
+      transition: transform 0.08s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover { filter: brightness(1.05); }
+    button:active { transform: translateY(1px); }
+    button.secondary { background: linear-gradient(180deg, #4c78b8, #32598f); }
+    button.ghost { background: linear-gradient(180deg, #5c6f8a, #40536f); }
+
+    button[disabled] {
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+
+    @media (max-width: 560px) {
+      form { padding: 22px 14px 18px; }
+      .response-container { gap: 8px; }
+      .button-row { gap: 8px; }
+      button { width: 100%; }
+    }
+  </style>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js';
+    import {
+      getFirestore,
+      collection,
+      query,
+      where,
+      getDocs,
+      doc,
+      setDoc,
+      updateDoc,
+      addDoc,
+      serverTimestamp,
+      arrayUnion
+    } from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCtQ_PsKFpCSf2SEYZriqEn2EOHOWRVCvM",
+      authDomain: "liquidkourage-16fe5.firebaseapp.com",
+      projectId: "liquidkourage-16fe5",
+      storageBucket: "liquidkourage-16fe5.firebasestorage.app",
+      messagingSenderId: "996742695407",
+      appId: "1:996742695407:web:c1e1dc0a472f827bdace1a",
+      measurementId: "G-7M7EMFDVLQ"
+    };
+
+    const settings = {
+      gameId: "replace_with_real_game_id",
+      gameWordId: "replace_with_real_game_word_id",
+      legacyCollection: "userGame",
+      submissionsCollection: "lingoSubmissions",
+      guessLength: 5,
+      displayNameTTLms: 24 * 60 * 60 * 1000
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const els = {};
+
+    function cacheElements() {
+      els.form = document.getElementById('gameForm');
+      els.playerName = document.getElementById('playerName');
+      els.lastGuess = document.getElementById('lastGuess');
+      els.message = document.getElementById('message');
+      els.inputs = [...document.querySelectorAll('.letter-input')];
+      els.submit = document.getElementById('submitButton');
+      els.clear = document.getElementById('clearButton');
+      els.rename = document.getElementById('renameButton');
+    }
+
+    function setMessage(text, type = "") {
+      els.message.textContent = text || "";
+      els.message.className = "message" + (type ? " " + type : "");
+    }
+
+    function getStoredDisplayName() {
+      const name = localStorage.getItem('display_name');
+      const ts = parseInt(localStorage.getItem('display_name_timestamp') || '', 10);
+      if (!name || Number.isNaN(ts)) return null;
+      if (Date.now() - ts > settings.displayNameTTLms) return null;
+      return name;
+    }
+
+    function storeDisplayName(name) {
+      localStorage.setItem('display_name', name);
+      localStorage.setItem('display_name_timestamp', String(Date.now()));
+    }
+
+    async function promptForDisplayName(force = false) {
+      let name = !force ? getStoredDisplayName() : null;
+
+      while (!name) {
+        const entered = window.prompt('Please set your display name:');
+        if (entered === null) {
+          throw new Error('Display name is required.');
+        }
+        const cleaned = entered.trim();
+        if (cleaned) {
+          name = cleaned.slice(0, 40);
+          storeDisplayName(name);
+        }
+      }
+
+      els.playerName.textContent = name;
+      return name;
+    }
+
+    function currentGuess() {
+      return els.inputs.map(input => input.value.trim().toUpperCase()).join('');
+    }
+
+    function clearInputs(focusFirst = true) {
+      els.inputs.forEach(input => { input.value = ''; });
+      if (focusFirst) els.inputs[0].focus();
+    }
+
+    function populateInputs(text) {
+      const chars = (text || '').replace(/[^a-z]/gi, '').toUpperCase().slice(0, settings.guessLength).split('');
+      els.inputs.forEach((input, index) => {
+        input.value = chars[index] || '';
+      });
+      const nextEmpty = els.inputs.find(input => !input.value);
+      (nextEmpty || els.inputs[els.inputs.length - 1]).focus();
+    }
+
+    function updateLastGuessDisplay(guess) {
+      els.lastGuess.textContent = guess ? `Last guess received: ${guess}` : 'no guesses yet...';
+    }
+
+    function wireInputBehavior() {
+      els.inputs.forEach((input, index) => {
+        input.addEventListener('input', (event) => {
+          const raw = event.target.value.toUpperCase().replace(/[^A-Z]/g, '');
+          event.target.value = raw.slice(0, 1);
+
+          if (event.target.value && index < els.inputs.length - 1) {
+            els.inputs[index + 1].focus();
+            els.inputs[index + 1].select?.();
+          }
+        });
+
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Backspace' && !input.value && index > 0) {
+            els.inputs[index - 1].focus();
+            els.inputs[index - 1].value = '';
+            event.preventDefault();
+          }
+
+          if (event.key === 'ArrowLeft' && index > 0) {
+            els.inputs[index - 1].focus();
+            event.preventDefault();
+          }
+
+          if (event.key === 'ArrowRight' && index < els.inputs.length - 1) {
+            els.inputs[index + 1].focus();
+            event.preventDefault();
+          }
+        });
+
+        input.addEventListener('paste', (event) => {
+          event.preventDefault();
+          const text = (event.clipboardData || window.clipboardData).getData('text');
+          populateInputs(text);
+        });
+      });
+    }
+
+    async function upsertLegacyPlayerDoc(displayName, submission) {
+      const legacyRef = collection(db, settings.legacyCollection);
+      const q = query(legacyRef, where('display_name', '==', displayName));
+      const snapshot = await getDocs(q);
+
+      if (!snapshot.empty) {
+        const existing = snapshot.docs[0];
+        await updateDoc(doc(db, settings.legacyCollection, existing.id), {
+          game_id: settings.gameId,
+          updated_at: serverTimestamp(),
+          answers: arrayUnion(submission)
+        });
+        return existing.id;
+      }
+
+      const newRef = doc(collection(db, settings.legacyCollection));
+      await setDoc(newRef, {
+        display_name: displayName,
+        game_id: settings.gameId,
+        user_id: displayName,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp(),
+        answers: [submission]
+      });
+      return newRef.id;
+    }
+
+    async function recordSubmission(displayName, guess) {
+      const clientSubmissionId =
+        (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : `guess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+      const submission = {
+        id: clientSubmissionId,
+        game_word_id: settings.gameWordId,
+        response: guess,
+        submission_ts: Date.now()
+      };
+
+      const legacyDocId = await upsertLegacyPlayerDoc(displayName, submission);
+
+      await addDoc(collection(db, settings.submissionsCollection), {
+        display_name: displayName,
+        player_doc_id: legacyDocId,
+        game_id: settings.gameId,
+        game_word_id: settings.gameWordId,
+        response: guess,
+        created_at: serverTimestamp(),
+        client_submission_id: clientSubmissionId
+      });
+
+      return submission;
+    }
+
+    async function handleSubmit(event) {
+      event.preventDefault();
+      setMessage('');
+
+      const guess = currentGuess();
+      if (guess.length !== settings.guessLength) {
+        setMessage(`Please enter a ${settings.guessLength}-letter guess.`, 'error');
+        return;
+      }
+
+      els.submit.disabled = true;
+      els.submit.textContent = 'Sending...';
+
+      try {
+        const displayName = await promptForDisplayName(false);
+        await recordSubmission(displayName, guess);
+        updateLastGuessDisplay(guess);
+        setMessage('Guess sent.', 'success');
+        clearInputs(true);
+      } catch (error) {
+        console.error(error);
+        setMessage(error?.message || 'Error processing submission.', 'error');
+      } finally {
+        els.submit.disabled = false;
+        els.submit.textContent = 'Submit';
+      }
+    }
+
+    async function init() {
+      cacheElements();
+      wireInputBehavior();
+
+      els.form.addEventListener('submit', handleSubmit);
+      els.clear.addEventListener('click', () => {
+        clearInputs(true);
+        setMessage('');
+      });
+      els.rename.addEventListener('click', async () => {
+        try {
+          await promptForDisplayName(true);
+          setMessage('Display name updated.', 'success');
+        } catch (error) {
+          setMessage(error?.message || 'Display name is required.', 'error');
+        }
+      });
+
+      try {
+        await promptForDisplayName(false);
+      } catch (error) {
+        setMessage('Refresh the page and set a display name to continue.', 'error');
+      }
+
+      clearInputs(true);
+      updateLastGuessDisplay('');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <form id="gameForm" novalidate>
+      <h2 id="playerName"></h2>
+      <p class="status-line" id="lastGuess">no guesses yet...</p>
+      <h1 class="prompt">Enter your guess!</h1>
+
+      <div class="response-container" id="responseContainer">
+        <input type="text" class="letter-input" maxlength="1" inputmode="text" autocomplete="off" aria-label="Letter 1" required />
+        <input type="text" class="letter-input" maxlength="1" inputmode="text" autocomplete="off" aria-label="Letter 2" required />
+        <input type="text" class="letter-input" maxlength="1" inputmode="text" autocomplete="off" aria-label="Letter 3" required />
+        <input type="text" class="letter-input" maxlength="1" inputmode="text" autocomplete="off" aria-label="Letter 4" required />
+        <input type="text" class="letter-input" maxlength="1" inputmode="text" autocomplete="off" aria-label="Letter 5" required />
+      </div>
+
+      <div id="message" class="message" aria-live="polite"></div>
+
+      <div class="button-row">
+        <button id="submitButton" type="submit">Submit</button>
+        <button id="clearButton" class="secondary" type="button">Clear</button>
+        <button id="renameButton" class="ghost" type="button">Change Name</button>
+      </div>
+    </form>
+  </div>
+</body>
+</html>

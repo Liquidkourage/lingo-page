@@ -1,0 +1,10 @@
+{
+  "name": "lingo-page",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static LINGO page for Railway",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
