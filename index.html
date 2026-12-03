@@ -252,6 +252,14 @@
       els.message.className = "message" + (type ? " " + type : "");
     }
 
+    function linkedAccount() {
+      const api = window.LiquidKourageAccount;
+      if (!api || typeof api.current !== 'function') return null;
+      const current = api.current();
+      if (!current || !current.id || !current.displayName) return null;
+      return current;
+    }
+
     function getStoredDisplayName() {
       const name = localStorage.getItem('display_name');
       const ts = parseInt(localStorage.getItem('display_name_timestamp') || '', 10);
@@ -266,6 +274,23 @@
     }
 
     async function promptForDisplayName(force = false) {
+      const account = linkedAccount();
+      if (account && !force) {
+        const name = String(account.displayName).trim().slice(0, 40);
+        els.playerName.textContent = name;
+        return name;
+      }
+      if (account && force) {
+        const entered = window.prompt('Display name:', account.displayName);
+        if (entered === null) throw new Error('Display name is required.');
+        const cleaned = entered.trim();
+        if (!cleaned) throw new Error('Display name is required.');
+        const name = cleaned.slice(0, 40);
+        await window.LiquidKourageAccount.updateProfile({ displayName: name });
+        els.playerName.textContent = name;
+        return name;
+      }
+
       let name = !force ? getStoredDisplayName() : null;
 
       while (!name) {
@@ -345,17 +370,26 @@
     }
 
     async function upsertLegacyPlayerDoc(displayName, submission) {
+      const account = linkedAccount();
+      const userId = account ? `lk:${account.id}` : displayName;
       const legacyRef = collection(db, settings.legacyCollection);
-      const q = query(legacyRef, where('display_name', '==', displayName));
+      const q = account
+        ? query(legacyRef, where('user_id', '==', userId))
+        : query(legacyRef, where('display_name', '==', displayName));
       const snapshot = await getDocs(q);
 
       if (!snapshot.empty) {
         const existing = snapshot.docs[0];
-        await updateDoc(doc(db, settings.legacyCollection, existing.id), {
+        const patch = {
           game_id: settings.gameId,
           updated_at: serverTimestamp(),
           answers: arrayUnion(submission)
-        });
+        };
+        if (account) {
+          patch.display_name = displayName;
+          patch.user_id = userId;
+        }
+        await updateDoc(doc(db, settings.legacyCollection, existing.id), patch);
         return existing.id;
       }
 
@@ -363,7 +397,7 @@
       await setDoc(newRef, {
         display_name: displayName,
         game_id: settings.gameId,
-        user_id: displayName,
+        user_id: userId,
         created_at: serverTimestamp(),
         updated_at: serverTimestamp(),
         answers: [submission]
@@ -445,6 +479,15 @@
         }
       });
 
+      if (window.LiquidKourageAccount && LiquidKourageAccount.ready) {
+        try { await LiquidKourageAccount.ready(); } catch (err) { /* guest play continues */ }
+      }
+      window.addEventListener('lk-account-change', () => {
+        const account = linkedAccount();
+        if (!account || !els.playerName) return;
+        els.playerName.textContent = String(account.displayName).trim().slice(0, 40);
+      });
+
       try {
         await promptForDisplayName(false);
       } catch (error) {
@@ -460,6 +503,7 @@
 </head>
 <body>
   <div class="shell">
+    <div id="lk-account-slot" hidden></div>
     <form id="gameForm" novalidate>
       <h2 id="playerName"></h2>
       <p class="status-line" id="lastGuess">no guesses yet...</p>
@@ -482,5 +526,7 @@
       </div>
     </form>
   </div>
+  <script src="/lk-config.js"></script>
+  <script src="/lk-account.js"></script>
 </body>
 </html>
